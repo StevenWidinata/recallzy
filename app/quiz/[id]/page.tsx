@@ -5,7 +5,7 @@ import Notice from "@/components/Notice";
 import { getQuizWithQuestions, getWrongQuestionIds } from "@/lib/quizzes";
 import QuizPlayer from "./QuizPlayer";
 
-export const metadata = { title: "Quiz · Recallzy" };
+export const metadata = { title: "Quiz | Recallzy" };
 
 type Props = {
   params: Promise<{ id: string }>;

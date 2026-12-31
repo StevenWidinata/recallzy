@@ -4,7 +4,7 @@ import { dailyLimit, remainingToday } from "@/lib/limits";
 import { buttonClass } from "@/components/button";
 import OwnKeyForm from "./OwnKeyForm";
 
-export const metadata = { title: "Settings · Recallzy" };
+export const metadata = { title: "Settings | Recallzy" };
 
 export default async function SettingsPage() {
   const user = await getCurrentUser();

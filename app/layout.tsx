@@ -2,15 +2,22 @@ import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Next } from "next/font/google";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Drawn so that l, 1 and I or O and 0 never look alike, which matters in quiz answers.
 const atkinson = Atkinson_Hyperlegible_Next({ subsets: ["latin"], variable: "--font-atkinson" });
 
+const title = "Recallzy: quizzes from your own notes";
+const description =
+  "Turn PDFs, slides and photos of your notes into a quiz that explains every answer, right or wrong. Free, in the language of your notes.";
+
 export const metadata: Metadata = {
-  title: "Recallzy: quizzes from your own notes",
-  description:
-    "Turn PDFs, slides and photos of your notes into a quiz that explains every answer, right or wrong. Free, in the language of your notes.",
+  metadataBase: new URL(SITE_URL),
+  title,
+  description,
+  openGraph: { type: "website", siteName: "Recallzy", title, description },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

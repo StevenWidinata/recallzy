@@ -8,7 +8,7 @@ import { getDashboard, type QuizSummary } from "@/lib/dashboard";
 import { dailyLimit, remainingToday } from "@/lib/limits";
 import { getCurrentUser } from "@/lib/supabase/server";
 
-export const metadata = { title: "My quizzes · Recallzy" };
+export const metadata = { title: "My quizzes | Recallzy" };
 
 const FIRST = 20;
 const number = new Intl.NumberFormat("en");

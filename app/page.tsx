@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import AnswerTrack, { tally } from "@/components/AnswerTrack";
 import { buttonClass } from "@/components/button";
@@ -5,6 +6,8 @@ import CoverSheet from "@/components/landing/CoverSheet";
 import CoveredAnswer from "@/components/landing/CoveredAnswer";
 import TryQuestion from "@/components/landing/TryQuestion";
 import { dailyLimit } from "@/lib/limits";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const asks = [
   {

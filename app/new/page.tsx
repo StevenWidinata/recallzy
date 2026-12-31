@@ -3,7 +3,7 @@ import { getCurrentUser } from "@/lib/supabase/server";
 import { dailyLimit, remainingToday } from "@/lib/limits";
 import NewQuizForm from "./NewQuizForm";
 
-export const metadata = { title: "New quiz · Recallzy" };
+export const metadata = { title: "New quiz | Recallzy" };
 
 export default async function NewQuizPage() {
   const user = await getCurrentUser();

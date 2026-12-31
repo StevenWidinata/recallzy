@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import CoverSheet from "@/components/landing/CoverSheet";
 import LoginForm from "./LoginForm";
 
-export const metadata = { title: "Log in · Recallzy" };
+export const metadata = { title: "Log in | Recallzy" };
 
 export default function LoginPage() {
   return (

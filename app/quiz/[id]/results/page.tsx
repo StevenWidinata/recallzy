@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getQuizWithQuestions } from "@/lib/quizzes";
 import type { Question } from "@/lib/schemas";
 
-export const metadata = { title: "Results · Recallzy" };
+export const metadata = { title: "Results | Recallzy" };
 
 type Props = {
   params: Promise<{ id: string }>;

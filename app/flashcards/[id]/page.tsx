@@ -5,7 +5,7 @@ import Notice from "@/components/Notice";
 import { getQuizWithQuestions } from "@/lib/quizzes";
 import FlashcardDeck from "./FlashcardDeck";
 
-export const metadata = { title: "Flashcards · Recallzy" };
+export const metadata = { title: "Flashcards | Recallzy" };
 
 export default async function FlashcardsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { buttonClass } from "@/components/button";
+import { safeNext } from "@/lib/safe-next";
 
 type Mode = "signin" | "signup";
 
@@ -171,7 +172,3 @@ function explain(error: { name: string; message: string; code?: string }) {
   }
 }
 
-/** Only allow redirects to paths on this site. */
-function safeNext(next: string | null) {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
-}

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { buttonClass } from "@/components/button";
 import Notice from "@/components/Notice";
 
-export const metadata = { title: "Page not found · Recallzy" };
+export const metadata = { title: "Page not found | Recallzy" };
 
 export default function NotFound() {
   return (
