@@ -1,17 +1,21 @@
 import { Suspense } from "react";
+import CoverSheet from "@/components/landing/CoverSheet";
 import LoginForm from "./LoginForm";
 
 export const metadata = { title: "Log in · Recallzy" };
 
 export default function LoginPage() {
   return (
-    <div className="mx-auto max-w-sm px-4 py-16">
-      <h1 className="text-center text-2xl font-bold">Welcome to Recallzy</h1>
-      <p className="mt-2 text-center text-sm text-muted">Log in to create quizzes and save your progress.</p>
-      <div className="mt-8">
-        <Suspense>
-          <LoginForm />
-        </Suspense>
+    <div className="overflow-clip">
+      <div className="mx-auto grid max-w-6xl items-center gap-20 px-5 py-12 sm:px-8 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[1fr_1.05fr]">
+        <div className="mx-auto w-full max-w-sm lg:mx-0">
+          <Suspense>
+            <LoginForm />
+          </Suspense>
+        </div>
+        <div className="hidden lg:block">
+          <CoverSheet />
+        </div>
       </div>
     </div>
   );

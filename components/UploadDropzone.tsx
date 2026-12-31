@@ -59,7 +59,7 @@ export default function UploadDropzone({ files, onChange, onError, disabled }: P
           dragging ? "border-brand bg-brand-soft" : "border-border bg-surface hover:border-brand"
         } disabled:opacity-60`}
       >
-        <svg aria-hidden viewBox="0 0 24 24" className="h-9 w-9 text-brand" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <svg aria-hidden viewBox="0 0 24 24" className="h-9 w-9 text-brand-ink" fill="none" stroke="currentColor" strokeWidth="1.8">
           <path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <span className="mt-3 font-semibold">Drop files here or tap to choose</span>
@@ -84,7 +84,7 @@ export default function UploadDropzone({ files, onChange, onError, disabled }: P
               key={`${file.name}-${file.size}`}
               className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2 text-sm"
             >
-              <span className="rounded-md bg-brand-soft px-1.5 py-0.5 text-xs font-bold text-brand">
+              <span className="rounded-md bg-brand-soft px-1.5 py-0.5 text-xs font-bold text-brand-ink">
                 {KIND_BADGE[kindOf(file.name) ?? ""] ?? "FILE"}
               </span>
               <span className="min-w-0 flex-1 truncate">{file.name}</span>

@@ -1,3 +1,5 @@
+import { ResultIcon } from "./OptionButton";
+
 type Props = {
   correct: boolean;
   correctAnswer: string;
@@ -10,27 +12,33 @@ type Props = {
 
 export default function ExplanationPanel({ correct, correctAnswer, explanation, whyWrong, userAnswer, sourceHint }: Props) {
   return (
-    <div
-      className={`rounded-2xl border-2 p-5 ${correct ? "border-success bg-success-soft" : "border-danger bg-danger-soft"}`}
-      role="status"
-    >
-      <p className={`text-lg font-bold ${correct ? "text-success" : "text-danger"}`}>
-        {correct ? "Correct! 🎉" : "Not quite"}
+    <div className={`rounded-lg p-5 sm:p-6 ${correct ? "bg-success-soft" : "bg-danger-soft"}`} role="status">
+      <p className={`flex items-center gap-2 text-xl font-semibold ${correct ? "text-success" : "text-danger"}`}>
+        <ResultIcon correct={correct} />
+        {correct ? "Right" : "Not quite"}
       </p>
 
       {!correct && userAnswer && whyWrong && (
-        <div className="mt-3">
-          <p className="text-sm font-semibold">Why “{userAnswer}” is wrong</p>
-          <p className="mt-1 text-sm">{whyWrong}</p>
+        <div className="mt-4">
+          <p className="font-semibold break-words">Why it isn’t “{userAnswer}”</p>
+          <p className="mt-1 break-words">{whyWrong}</p>
         </div>
       )}
 
-      <div className="mt-3">
-        <p className="text-sm font-semibold">{correct ? "Why it's right" : <>The answer is “{correctAnswer}”</>}</p>
-        <p className="mt-1 text-sm">{explanation}</p>
+      <div className="mt-4">
+        <p className="font-semibold break-words">
+          {correct ? (
+            "Why that’s right"
+          ) : (
+            <>
+              The answer is <span className="marked">{correctAnswer}</span>
+            </>
+          )}
+        </p>
+        <p className="mt-1 break-words">{explanation}</p>
       </div>
 
-      {sourceHint && <p className="mt-3 text-xs text-muted">📖 {sourceHint}</p>}
+      {sourceHint && <p className="mt-4 text-sm break-words text-muted">In your notes: {sourceHint}</p>}
     </div>
   );
 }

@@ -18,7 +18,7 @@ export default async function FlashcardsPage({ params }: { params: Promise<{ id:
       <div className="mx-auto max-w-md px-4 py-20 text-center">
         <h1 className="text-xl font-bold">This quiz has no flashcards</h1>
         <p className="mt-2 text-muted">Pick “Flashcards” when you create a quiz to get them.</p>
-        <Link href={`/quiz/${id}`} className="mt-6 inline-block rounded-xl bg-brand px-5 py-2.5 font-semibold text-white">
+        <Link href={`/quiz/${id}`} className="mt-6 inline-block rounded-xl bg-brand px-5 py-2.5 font-semibold text-on-brand">
           Take the quiz instead
         </Link>
       </div>

@@ -125,7 +125,7 @@ export default function NewQuizForm({ userId, remaining, limit }: Props) {
                 aria-pressed={on}
                 onClick={() => toggleType(type)}
                 className={`rounded-xl border px-3 py-3 text-sm font-medium transition ${
-                  on ? "border-brand bg-brand-soft text-brand" : "border-border bg-surface text-muted hover:border-brand"
+                  on ? "border-brand bg-brand-soft text-brand-ink" : "border-border bg-surface text-muted hover:border-brand"
                 }`}
               >
                 {on ? "✓ " : ""}
@@ -165,7 +165,7 @@ export default function NewQuizForm({ userId, remaining, limit }: Props) {
         <button
           type="submit"
           disabled={busy || outOfQuota}
-          className="w-full rounded-xl bg-brand py-3.5 font-semibold text-white hover:opacity-90 disabled:opacity-60"
+          className="w-full rounded-xl bg-brand py-3.5 font-semibold text-on-brand hover:opacity-90 disabled:opacity-60"
         >
           {stage === "uploading"
             ? "Uploading files…"
@@ -182,7 +182,7 @@ export default function NewQuizForm({ userId, remaining, limit }: Props) {
           ) : outOfQuota ? (
             <>
               You&apos;ve used all {limit} free quizzes today.{" "}
-              <Link href="/settings" className="text-brand underline">
+              <Link href="/settings" className="text-brand-ink underline">
                 Add your own free key
               </Link>{" "}
               to keep going.
@@ -218,7 +218,7 @@ function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={`min-w-12 rounded-xl border px-3 py-2 text-sm font-medium transition ${
-        active ? "border-brand bg-brand text-white" : "border-border bg-surface text-muted hover:border-brand"
+        active ? "border-brand bg-brand text-on-brand" : "border-border bg-surface text-muted hover:border-brand"
       }`}
     >
       {children}

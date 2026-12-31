@@ -29,7 +29,7 @@ export default async function QuizPage({ params, searchParams }: Props) {
         <div className="mx-auto max-w-md px-4 py-20 text-center">
           <p className="text-4xl">🏆</p>
           <h1 className="mt-4 text-xl font-bold">No mistakes to retry!</h1>
-          <Link href={`/quiz/${id}`} className="mt-6 inline-block rounded-xl bg-brand px-5 py-2.5 font-semibold text-white">
+          <Link href={`/quiz/${id}`} className="mt-6 inline-block rounded-xl bg-brand px-5 py-2.5 font-semibold text-on-brand">
             Take the full quiz again
           </Link>
         </div>

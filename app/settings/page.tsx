@@ -44,11 +44,11 @@ export default async function SettingsPage() {
           <OwnKeyForm />
         </div>
         <details className="mt-5 text-sm">
-          <summary className="cursor-pointer font-medium text-brand">How do I get a free key? (1 minute)</summary>
+          <summary className="cursor-pointer font-medium text-brand-ink">How do I get a free key? (1 minute)</summary>
           <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-muted">
             <li>
               Go to{" "}
-              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="text-brand underline">
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="text-brand-ink underline">
                 aistudio.google.com/apikey
               </a>{" "}
               and sign in with your Google account.

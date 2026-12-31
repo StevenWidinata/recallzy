@@ -21,7 +21,7 @@ export default async function DashboardPage() {
           <h1 className="text-2xl font-bold">Your dashboard</h1>
           <p className="mt-1 text-sm text-muted">{user.email}</p>
         </div>
-        <Link href="/new" className="rounded-xl bg-brand px-5 py-2.5 font-semibold text-white hover:opacity-90">
+        <Link href="/new" className="rounded-xl bg-brand px-5 py-2.5 font-semibold text-on-brand hover:opacity-90">
           + New quiz
         </Link>
       </div>
@@ -61,7 +61,7 @@ export default async function DashboardPage() {
         {quizzes.length === 0 ? (
           <div className="mt-3 rounded-2xl border border-dashed border-border bg-surface p-10 text-center">
             <p className="text-muted">No quizzes yet. Upload your notes and Recallzy will quiz you on them.</p>
-            <Link href="/new" className="mt-4 inline-block rounded-xl bg-brand px-5 py-2.5 font-semibold text-white hover:opacity-90">
+            <Link href="/new" className="mt-4 inline-block rounded-xl bg-brand px-5 py-2.5 font-semibold text-on-brand hover:opacity-90">
               Create your first quiz
             </Link>
           </div>
@@ -95,7 +95,7 @@ function QuizCard({ quiz }: { quiz: QuizSummary }) {
         {quiz.bestPct !== null && (
           <span
             className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
-              quiz.bestPct >= 80 ? "bg-success-soft text-success" : quiz.bestPct >= 50 ? "bg-brand-soft text-brand" : "bg-danger-soft text-danger"
+              quiz.bestPct >= 80 ? "bg-success-soft text-success" : quiz.bestPct >= 50 ? "bg-brand-soft text-brand-ink" : "bg-danger-soft text-danger"
             }`}
             title="Best score"
           >
@@ -118,7 +118,7 @@ function QuizCard({ quiz }: { quiz: QuizSummary }) {
 
       <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
         {quiz.questionCount > 0 && (
-          <Link href={`/quiz/${quiz.id}`} className="rounded-lg bg-brand px-3 py-1.5 font-medium text-white hover:opacity-90">
+          <Link href={`/quiz/${quiz.id}`} className="rounded-lg bg-brand px-3 py-1.5 font-medium text-on-brand hover:opacity-90">
             {quiz.attempts > 0 ? "Retake" : "Start quiz"}
           </Link>
         )}

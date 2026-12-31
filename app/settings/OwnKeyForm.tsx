@@ -88,7 +88,7 @@ export default function OwnKeyForm() {
         <button
           type="submit"
           disabled={checking || !input.trim()}
-          className="rounded-xl bg-brand px-4 font-semibold text-white hover:opacity-90 disabled:opacity-50"
+          className="rounded-xl bg-brand px-4 font-semibold text-on-brand hover:opacity-90 disabled:opacity-50"
         >
           {checking ? "Checking…" : "Save"}
         </button>

@@ -69,7 +69,7 @@ export default function FlashcardDeck({ quizId, title, cards, hasQuiz }: Props) 
           It took {reviews} review{reviews === 1 ? "" : "s"}. Come back tomorrow to keep them fresh.
         </p>
         <div className="mt-8 flex flex-col gap-2">
-          <button onClick={() => restart(true)} className="rounded-xl bg-brand py-3 font-semibold text-white hover:opacity-90">
+          <button onClick={() => restart(true)} className="rounded-xl bg-brand py-3 font-semibold text-on-brand hover:opacity-90">
             Study again (shuffled)
           </button>
           {hasQuiz && (

@@ -48,7 +48,7 @@ export default async function ResultsPage({ params, searchParams }: Props) {
     <div className="mx-auto max-w-2xl px-4 py-10">
       <div className="rounded-2xl border border-border bg-surface p-6 text-center">
         <p className="text-sm text-muted">{data.quiz.title}</p>
-        <p className="mt-3 text-6xl font-bold text-brand">{pct}%</p>
+        <p className="mt-3 text-6xl font-bold text-brand-ink">{pct}%</p>
         <p className="mt-2 text-muted">
           {attempt.score} of {attempt.total} correct
         </p>
@@ -58,7 +58,7 @@ export default async function ResultsPage({ params, searchParams }: Props) {
           {wrongCount > 0 && (
             <Link
               href={`/quiz/${id}?retry=${attempt.id}`}
-              className="rounded-xl bg-brand px-5 py-2.5 font-semibold text-white hover:opacity-90"
+              className="rounded-xl bg-brand px-5 py-2.5 font-semibold text-on-brand hover:opacity-90"
             >
               Retry {wrongCount} mistake{wrongCount === 1 ? "" : "s"}
             </Link>

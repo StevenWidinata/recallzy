@@ -103,7 +103,7 @@ export default function QuizPlayer({ quizId, title, questions, mode }: Props) {
       <div className="mb-6">
         <div className="mb-2 flex items-center justify-between gap-4 text-sm">
           <span className="truncate font-medium">
-            {mode === "retry_mistakes" && <span className="text-brand">Retry · </span>}
+            {mode === "retry_mistakes" && <span className="text-brand-ink">Retry · </span>}
             {title}
           </span>
           <span className="shrink-0 text-muted">
@@ -115,7 +115,7 @@ export default function QuizPlayer({ quizId, title, questions, mode }: Props) {
 
       <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
         <div className="mb-3 flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-brand-soft px-2.5 py-1 font-medium text-brand">
+          <span className="rounded-full bg-brand-soft px-2.5 py-1 font-medium text-brand-ink">
             {QUESTION_TYPE_LABELS[question.type]}
           </span>
           {question.topic && <span className="rounded-full bg-background px-2.5 py-1 text-muted">{question.topic}</span>}
@@ -143,7 +143,7 @@ export default function QuizPlayer({ quizId, title, questions, mode }: Props) {
                 <button
                   type="submit"
                   disabled={!typed.trim()}
-                  className="rounded-xl bg-brand px-5 font-semibold text-white disabled:opacity-50"
+                  className="rounded-xl bg-brand px-5 font-semibold text-on-brand disabled:opacity-50"
                 >
                   Check
                 </button>
@@ -185,7 +185,7 @@ export default function QuizPlayer({ quizId, title, questions, mode }: Props) {
             type="button"
             onClick={next}
             disabled={saving}
-            className="w-full rounded-xl bg-brand py-3.5 font-semibold text-white hover:opacity-90 disabled:opacity-60"
+            className="w-full rounded-xl bg-brand py-3.5 font-semibold text-on-brand hover:opacity-90 disabled:opacity-60"
           >
             {saving ? "Saving…" : isLast ? "See results" : "Next question →"}
           </button>
