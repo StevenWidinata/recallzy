@@ -51,7 +51,7 @@ export default async function ResultsPage({ params, searchParams }: Props) {
     <div className="mx-auto grid max-w-6xl gap-12 px-5 py-8 sm:px-8 sm:py-12 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
       <div className="min-w-0 self-start lg:sticky lg:top-28">
         <p className="break-words text-muted">
-          {attempt.mode === "retry_mistakes" ? `Retry: ${data.quiz.title}` : data.quiz.title}
+          {attempt.mode === "retry_mistakes" ? `Practice: ${data.quiz.title}` : data.quiz.title}
         </p>
         <h1 className="mt-2 text-4xl font-semibold tracking-[-0.02em] sm:text-6xl">
           {attempt.score} of {attempt.total} right

@@ -1,15 +1,16 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { buttonClass } from "@/components/button";
 import UploadDropzone from "@/components/UploadDropzone";
-import { createClient } from "@/lib/supabase/client";
 import { extensionOf } from "@/lib/files";
 import { getOwnKey } from "@/lib/own-key";
 import {
   DIFFICULTIES,
   MAX_TEXT_CHARS,
+  MAX_TOTAL_BYTES,
   QUESTION_COUNTS,
   QUESTION_TYPE_LABELS,
   QUESTION_TYPES,
@@ -18,14 +19,6 @@ import {
 } from "@/lib/schemas";
 
 type Props = { userId: string; remaining: number; limit: number };
-
-const GENERATING_MESSAGES = [
-  "Reading your material…",
-  "Finding the key ideas…",
-  "Writing questions…",
-  "Explaining the answers…",
-  "Almost done…",
-];
 
 const noopSubscribe = () => () => {};
 
@@ -39,17 +32,25 @@ export default function NewQuizForm({ userId, remaining, limit }: Props) {
   const [count, setCount] = useState<number>(10);
   const [difficulty, setDifficulty] = useState<Difficulty>("mixed");
   const [stage, setStage] = useState<"idle" | "uploading" | "generating">("idle");
-  const [messageIndex, setMessageIndex] = useState(0);
+  const [uploadedCount, setUploadedCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
 
   const busy = stage !== "idle";
   const outOfQuota = !ownKey && remaining <= 0;
 
+  // Leaving the page would lose the chosen files or the quiz being written.
   useEffect(() => {
-    if (stage !== "generating") return;
-    const id = setInterval(() => setMessageIndex((i) => Math.min(i + 1, GENERATING_MESSAGES.length - 1)), 6000);
-    return () => clearInterval(id);
-  }, [stage]);
+    if (!busy) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [busy]);
+
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   function toggleType(type: QuestionType) {
     setTypes((prev) => (prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]));
@@ -59,11 +60,19 @@ export default function NewQuizForm({ userId, remaining, limit }: Props) {
     e.preventDefault();
     setError(null);
     if (files.length === 0 && !text.trim()) return setError("Add at least one file or paste some text.");
+    if (files.reduce((sum, f) => sum + f.size, 0) > MAX_TOTAL_BYTES) {
+      return setError("These files are over 15 MB together. Remove one, or split them over two quizzes.");
+    }
     if (types.length === 0) return setError("Pick at least one question type.");
+
+    const abort = new AbortController();
+    abortRef.current = abort;
 
     try {
       // 1. Upload files straight to Supabase Storage (avoids server upload size limits).
       setStage("uploading");
+      setUploadedCount(0);
+      const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
       const uploaded = [];
       for (const file of files) {
@@ -71,157 +80,223 @@ export default function NewQuizForm({ userId, remaining, limit }: Props) {
         const { error: uploadError } = await supabase.storage
           .from("materials")
           .upload(path, file, { contentType: file.type || undefined });
-        if (uploadError) throw new Error(`Couldn't upload "${file.name}". Please try again.`);
+        if (abort.signal.aborted) return;
+        if (uploadError) throw new Error(`“${file.name}” didn’t upload. Check your connection and try again.`);
         uploaded.push({ path, name: file.name, mime: file.type });
+        setUploadedCount(uploaded.length);
       }
 
       // 2. Ask the server to generate the quiz.
       setStage("generating");
-      setMessageIndex(0);
       const res = await fetch("/api/generate", {
         method: "POST",
+        signal: abort.signal,
         headers: { "Content-Type": "application/json", ...(ownKey ? { "x-gemini-key": ownKey } : {}) },
         body: JSON.stringify({ files: uploaded, text, settings: { types, count, difficulty } }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Something went wrong. Please try again.");
+      if (!res.ok) throw new Error(data.error ?? "The quiz didn’t get made. Your material is still here, so try again.");
 
       router.push(`/quiz/${data.quizId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      if (abort.signal.aborted) return;
+      // fetch() throws a TypeError when the connection drops.
+      const offline = err instanceof TypeError || !(err instanceof Error);
+      setError(offline ? "The connection dropped. Your material is still here, so try again." : err.message);
       setStage("idle");
     }
   }
 
+  function stop() {
+    abortRef.current?.abort();
+    setStage("idle");
+  }
+
+  if (stage !== "idle") {
+    return <Waiting stage={stage} uploaded={uploadedCount} files={files.length} count={count} onStop={stop} />;
+  }
+
+  const allowance = ownKey ? (
+    "You’re using your own Gemini key, so there’s no daily limit."
+  ) : outOfQuota ? (
+    <>
+      You’ve used all {limit} free quizzes for today. Come back tomorrow, or{" "}
+      <Link href="/settings" className="text-brand-ink underline underline-offset-4">
+        add your own free key
+      </Link>{" "}
+      to keep going.
+    </>
+  ) : (
+    `${remaining} of ${limit} free quizzes left today`
+  );
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
-      <section>
-        <h2 className="mb-3 font-semibold">1. Your material</h2>
-        <UploadDropzone files={files} onChange={setFiles} onError={setError} disabled={busy} />
-        <label className="mt-4 block">
-          <span className="text-sm text-muted">Or paste your notes</span>
+    <form onSubmit={handleSubmit} className="mt-8 grid gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
+      <div className="min-w-0">
+        <UploadDropzone files={files} onChange={setFiles} onError={setError} />
+        <label className="mt-6 block">
+          <span className="font-semibold">Or paste your notes</span>
           <textarea
+            name="notes"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            disabled={busy}
             maxLength={MAX_TEXT_CHARS}
-            rows={5}
-            placeholder="Paste notes, a summary, or textbook text here…"
-            className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2.5 outline-none focus:border-brand"
+            rows={6}
+            className="mt-2 block max-h-96 w-full rounded-lg border border-control bg-surface px-3 py-3 leading-7 transition-colors [field-sizing:content] hover:border-foreground max-sm:min-h-32 sm:min-h-44"
           />
         </label>
-      </section>
+      </div>
 
-      <section>
-        <h2 className="mb-3 font-semibold">2. Question types</h2>
-        <div className="grid grid-cols-2 gap-2">
-          {QUESTION_TYPES.map((type) => {
-            const on = types.includes(type);
-            return (
-              <button
-                key={type}
-                type="button"
-                disabled={busy}
-                aria-pressed={on}
-                onClick={() => toggleType(type)}
-                className={`rounded-xl border px-3 py-3 text-sm font-medium transition ${
-                  on ? "border-brand bg-brand-soft text-brand-ink" : "border-border bg-surface text-muted hover:border-brand"
-                }`}
-              >
-                {on ? "✓ " : ""}
+      <div className="min-w-0 space-y-8">
+        <fieldset>
+          <legend className="font-semibold">Question types</legend>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {QUESTION_TYPES.map((type) => (
+              <Choice key={type} kind="checkbox" name="types" checked={types.includes(type)} onChange={() => toggleType(type)}>
                 {QUESTION_TYPE_LABELS[type]}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+              </Choice>
+            ))}
+          </div>
+        </fieldset>
 
-      <section className="grid gap-6 sm:grid-cols-2">
-        <div>
-          <h2 className="mb-3 font-semibold">3. How many questions</h2>
-          <div className="flex flex-wrap gap-2">
+        <fieldset>
+          <legend className="font-semibold">How many questions</legend>
+          <div className="mt-2 grid grid-cols-5 gap-2">
             {QUESTION_COUNTS.map((n) => (
-              <Chip key={n} active={count === n} disabled={busy} onClick={() => setCount(n)}>
+              <Choice key={n} kind="radio" name="count" checked={count === n} onChange={() => setCount(n)}>
                 {n}
-              </Chip>
+              </Choice>
             ))}
           </div>
-        </div>
-        <div>
-          <h2 className="mb-3 font-semibold">4. Difficulty</h2>
-          <div className="flex flex-wrap gap-2">
+        </fieldset>
+
+        <fieldset>
+          <legend className="font-semibold">Difficulty</legend>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
             {DIFFICULTIES.map((d) => (
-              <Chip key={d} active={difficulty === d} disabled={busy} onClick={() => setDifficulty(d)}>
+              <Choice key={d} kind="radio" name="difficulty" checked={difficulty === d} onChange={() => setDifficulty(d)}>
                 {d[0].toUpperCase() + d.slice(1)}
-              </Chip>
+              </Choice>
             ))}
           </div>
-        </div>
-      </section>
+        </fieldset>
 
-      {error && <p className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
-
-      <div className="space-y-3">
-        <button
-          type="submit"
-          disabled={busy || outOfQuota}
-          className="w-full rounded-xl bg-brand py-3.5 font-semibold text-on-brand hover:opacity-90 disabled:opacity-60"
-        >
-          {stage === "uploading"
-            ? "Uploading files…"
-            : stage === "generating"
-              ? GENERATING_MESSAGES[messageIndex]
-              : "Create quiz"}
-        </button>
-        {busy && stage === "generating" && (
-          <p className="text-center text-xs text-muted">This usually takes 15–60 seconds. Keep this page open.</p>
-        )}
-        <p className="text-center text-xs text-muted">
-          {ownKey ? (
-            "Using your own Gemini key — no daily limit."
-          ) : outOfQuota ? (
-            <>
-              You&apos;ve used all {limit} free quizzes today.{" "}
-              <Link href="/settings" className="text-brand-ink underline">
-                Add your own free key
-              </Link>{" "}
-              to keep going.
-            </>
-          ) : (
-            `${remaining} of ${limit} free quizzes left today.`
+        <div>
+          {error && (
+            <p ref={errorRef} role="alert" className="mb-4 scroll-mb-24 rounded-lg bg-raised px-4 py-3 break-words">
+              {error}
+            </p>
           )}
-        </p>
-        <p className="text-center text-xs text-muted">
-          Your material is processed by Google Gemini. On the free tier, Google may use it to improve its models — avoid
-          uploading private or sensitive documents.
-        </p>
+          <button type="submit" disabled={outOfQuota} className={`${buttonClass()} w-full`}>
+            Make a quiz with {count} questions
+          </button>
+          <p className="mt-3 text-muted">{allowance}</p>
+          <p className="mt-4 text-sm leading-6 text-muted">
+            Google Gemini reads what you add here. On its free tier, Google may use it to improve its models, so leave out
+            anything private.
+          </p>
+        </div>
       </div>
     </form>
   );
 }
 
-function Chip({
-  active,
-  disabled,
-  onClick,
+/** A native checkbox or radio that looks like a button. The mark in front shows the state without colour. */
+function Choice({
+  kind,
+  name,
+  checked,
+  onChange,
   children,
 }: {
-  active: boolean;
-  disabled?: boolean;
-  onClick: () => void;
+  kind: "checkbox" | "radio";
+  name: string;
+  checked: boolean;
+  onChange: () => void;
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      aria-pressed={active}
-      onClick={onClick}
-      className={`min-w-12 rounded-xl border px-3 py-2 text-sm font-medium transition ${
-        active ? "border-brand bg-brand text-on-brand" : "border-border bg-surface text-muted hover:border-brand"
-      }`}
+    <label
+      className={`flex min-h-12 items-center rounded-lg border px-3 transition-[background-color,border-color] duration-150 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-ink ${
+        kind === "checkbox" ? "gap-2" : "justify-center"
+      } ${checked ? "border-brand-ink bg-brand-soft font-semibold shadow-[inset_0_0_0_1px_var(--brand-ink)]" : "border-control bg-surface hover:border-foreground"}`}
     >
-      {children}
-    </button>
+      <input type={kind} name={name} checked={checked} onChange={onChange} className="sr-only" />
+      {kind === "checkbox" && (
+        <span
+          aria-hidden="true"
+          className={`grid h-5 w-5 shrink-0 place-items-center rounded-sm border ${checked ? "border-brand bg-brand text-on-brand" : "border-control"}`}
+        >
+          {checked && (
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3.25" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m5 12.5 4.5 4.5L19 7.5" />
+            </svg>
+          )}
+        </span>
+      )}
+      <span className="min-w-0">{children}</span>
+    </label>
+  );
+}
+
+const BAR_WIDTHS = ["w-4/5", "w-3/5", "w-11/12", "w-2/3", "w-3/4", "w-1/2", "w-5/6"];
+
+/** Only shows steps that really happen: files going up, then one long request to the AI. */
+function Waiting({
+  stage,
+  uploaded,
+  files,
+  count,
+  onStop,
+}: {
+  stage: "uploading" | "generating";
+  uploaded: number;
+  files: number;
+  count: number;
+  onStop: () => void;
+}) {
+  const [seconds, setSeconds] = useState(0);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+    const started = Date.now();
+    const id = setInterval(() => setSeconds(Math.round((Date.now() - started) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const slow = seconds > 60;
+  return (
+    <div className="mt-8 grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+      <div>
+        <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold outline-none" aria-live="polite">
+          {stage === "uploading"
+            ? files === 1
+              ? "Uploading your file…"
+              : `Uploading file ${Math.min(uploaded + 1, files)} of ${files}…`
+            : `Reading your material and writing ${count} questions…`}
+        </h2>
+        <p className="mt-3 max-w-md text-lg leading-7 text-muted">
+          {slow
+            ? "This one is slow. If an AI model is busy, Recallzy moves on to the next one by itself, so give it up to two minutes."
+            : "Usually 15 to 60 seconds. Keep this page open, and the quiz starts by itself."}
+        </p>
+        <p className="mt-6 tabular-nums" aria-hidden="true">
+          {seconds} {seconds === 1 ? "second" : "seconds"} so far
+        </p>
+        <button type="button" onClick={onStop} className={`${buttonClass("secondary", "md")} mt-6`}>
+          Stop and go back
+        </button>
+        {stage === "generating" && (
+          <p className="mt-3 text-sm text-muted">If the quiz still finishes after you stop, it shows up in My quizzes.</p>
+        )}
+      </div>
+      <div aria-hidden="true" className="next-in grid gap-x-8 gap-y-3 rounded-lg bg-film p-6 sm:grid-cols-2 sm:p-8">
+        {Array.from({ length: count }, (_, i) => (
+          <span key={i} className={`h-5 rounded-[3px] bg-film-hidden ${BAR_WIDTHS[i % BAR_WIDTHS.length]}`} />
+        ))}
+      </div>
+    </div>
   );
 }

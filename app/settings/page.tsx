@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { dailyLimit, remainingToday } from "@/lib/limits";
+import { buttonClass } from "@/components/button";
 import OwnKeyForm from "./OwnKeyForm";
 
 export const metadata = { title: "Settings · Recallzy" };
@@ -12,66 +13,65 @@ export default async function SettingsPage() {
   const limit = dailyLimit();
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-bold">Settings</h1>
+    <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
+      <h1 className="text-3xl font-semibold tracking-[-0.01em] sm:text-4xl">Settings</h1>
 
-      <section className="mt-8 rounded-2xl border border-border bg-surface p-6">
-        <h2 className="font-semibold">Daily free quizzes</h2>
-        <p className="mt-1 text-sm text-muted">
-          Everyone gets {limit} new quizzes per day for free. Retaking quizzes, retrying mistakes and flashcards are
-          always unlimited.
-        </p>
-        <div className="mt-4 flex items-center gap-3">
-          <div className="h-2 flex-1 overflow-hidden rounded-full bg-border">
-            <div
-              className="h-full rounded-full bg-brand"
-              style={{ width: `${limit ? (remaining / limit) * 100 : 0}%` }}
-            />
-          </div>
-          <span className="text-sm font-medium">
-            {remaining} / {limit} left today
-          </span>
-        </div>
-      </section>
-
-      <section className="mt-6 rounded-2xl border border-border bg-surface p-6">
-        <h2 className="font-semibold">Use your own Gemini key (optional)</h2>
-        <p className="mt-1 text-sm text-muted">
-          Add your own free Google Gemini key to make as many quizzes as you want. It&apos;s stored only in this browser
-          — never on our servers.
-        </p>
-        <div className="mt-4">
-          <OwnKeyForm />
-        </div>
-        <details className="mt-5 text-sm">
-          <summary className="cursor-pointer font-medium text-brand-ink">How do I get a free key? (1 minute)</summary>
-          <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-muted">
-            <li>
-              Go to{" "}
-              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="text-brand-ink underline">
-                aistudio.google.com/apikey
-              </a>{" "}
-              and sign in with your Google account.
-            </li>
-            <li>Click “Create API key”.</li>
-            <li>Copy the key, paste it above and click Save.</li>
-          </ol>
-          <p className="mt-3 text-xs text-muted">
-            Google&apos;s free tier has its own daily limits. On the free tier, Google may use what you send to improve
-            its models.
+      <div className="mt-6">
+        <Section title="Free quizzes">
+          <p className="text-xl font-semibold tabular-nums">
+            {remaining} of {limit} left today
           </p>
-        </details>
-      </section>
+          <p className="mt-2 text-muted">
+            You get {limit} new quizzes a day. Taking a quiz again, retrying mistakes and studying flashcards never count.
+          </p>
+        </Section>
 
-      <section className="mt-6 rounded-2xl border border-border bg-surface p-6">
-        <h2 className="font-semibold">Account</h2>
-        <p className="mt-1 text-sm text-muted">Signed in as {user.email}</p>
-        <form action="/auth/signout" method="post" className="mt-4">
-          <button className="rounded-xl border border-border px-4 py-2 text-sm font-medium hover:border-danger hover:text-danger">
-            Log out
-          </button>
-        </form>
-      </section>
+        <Section title="Your own Gemini key">
+          <p className="text-muted">
+            With your own free key from Google, the daily limit is gone. The key is kept in this browser, not in your account. It’s
+            only sent along when you make a quiz.
+          </p>
+          <OwnKeyForm />
+          <details className="group mt-4">
+            <summary className="inline-flex min-h-11 items-center gap-2 rounded-lg text-brand-ink underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+              How to get a free key
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 transition-transform duration-150 group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <ol className="mt-1 list-decimal space-y-2 pl-5 leading-7">
+              <li>
+                Open{" "}
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="text-brand-ink underline underline-offset-4">
+                  Google AI Studio
+                </a>{" "}
+                and sign in with your Google account.
+              </li>
+              <li>Press “Create API key”.</li>
+              <li>Copy the key, paste it above and save it.</li>
+            </ol>
+            <p className="mt-3 leading-7 text-muted">
+              Google’s free tier has its own daily limits, and Google may use what you send on it to improve its models.
+            </p>
+          </details>
+        </Section>
+
+        <Section title="Account">
+          <p className="break-words">{user.email}</p>
+          <form action="/auth/signout" method="post" className="mt-4">
+            <button className={buttonClass("secondary", "md")}>Log out</button>
+          </form>
+        </Section>
+      </div>
     </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-3 border-t border-border py-8 first:border-t-0 md:grid-cols-[16rem_1fr] md:gap-8">
+      <h2 className="text-xl font-semibold">{title}</h2>
+      <div className="max-w-xl min-w-0">{children}</div>
+    </section>
   );
 }

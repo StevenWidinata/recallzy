@@ -132,7 +132,7 @@ export default function QuizPlayer({ quizId, title, questions, mode }: Props) {
     <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8 sm:py-10">
       <div>
         <div className="mb-3 flex items-baseline justify-between gap-4">
-          <p className="min-w-0 truncate text-muted">{mode === "retry_mistakes" ? `Retry: ${title}` : title}</p>
+          <p className="min-w-0 truncate text-muted">{mode === "retry_mistakes" ? `Practice: ${title}` : title}</p>
           <p className="shrink-0 tabular-nums">
             {index + 1} of {questions.length}
             <span className="sr-only">

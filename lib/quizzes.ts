@@ -12,19 +12,22 @@ export type Quiz = {
 /** Loads a quiz and its questions for the logged-in user (RLS hides other users' quizzes). */
 export async function getQuizWithQuestions(quizId: string) {
   const supabase = await createClient();
-  const { data: quiz } = await supabase
+  const { data: quiz, error: quizError } = await supabase
     .from("quizzes")
     .select("id, title, language, created_at")
     .eq("id", quizId)
     .maybeSingle<Quiz>();
+  // 22P02: the id in the address isn't a valid id, so there is no such quiz.
+  if (quizError && quizError.code !== "22P02") throw new Error(`Couldn't load the quiz: ${quizError.message}`);
   if (!quiz) return null;
 
-  const { data: questions } = await supabase
+  const { data: questions, error: questionsError } = await supabase
     .from("questions")
     .select("*")
     .eq("quiz_id", quizId)
     .order("position")
     .returns<Question[]>();
+  if (questionsError) throw new Error(`Couldn't load the questions: ${questionsError.message}`);
 
   return { quiz, questions: questions ?? [] };
 }

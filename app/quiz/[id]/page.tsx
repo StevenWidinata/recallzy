@@ -9,12 +9,13 @@ export const metadata = { title: "Quiz · Recallzy" };
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ retry?: string }>;
+  searchParams: Promise<{ retry?: string; topic?: string | string[] }>;
 };
 
 export default async function QuizPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const { retry } = await searchParams;
+  const { retry, topic: topicParam } = await searchParams;
+  const topic = Array.isArray(topicParam) ? topicParam[0] : topicParam;
 
   const data = await getQuizWithQuestions(id);
   if (!data) notFound();
@@ -50,13 +51,17 @@ export default async function QuizPage({ params, searchParams }: Props) {
     }
   }
 
+  // "Weakest topics" from My quizzes.
+  const onTopic = topic && !retry ? questions.filter((q) => q.topic?.trim() === topic) : [];
+  if (onTopic.length > 0) questions = onTopic;
+
   return (
     <QuizPlayer
-      key={retry ?? "full"}
+      key={retry ?? topic ?? "full"}
       quizId={id}
       title={data.quiz.title}
       questions={questions}
-      mode={retry ? "retry_mistakes" : "full"}
+      mode={retry || onTopic.length > 0 ? "retry_mistakes" : "full"}
     />
   );
 }

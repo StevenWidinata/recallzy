@@ -1,41 +1,52 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+
+const LINK = "inline-flex min-h-11 items-center underline-offset-4 hover:underline";
 
 /** Two-step delete: first click asks, second click deletes. */
-export default function DeleteQuizButton({ quizId }: { quizId: string }) {
+export default function DeleteQuizButton({ quizId, title }: { quizId: string; title: string }) {
   const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const [state, setState] = useState<"idle" | "confirming" | "deleting" | "failed">("idle");
+  const keepRef = useRef<HTMLButtonElement>(null);
+
+  // Land on the harmless choice.
+  useEffect(() => {
+    if (state === "confirming") keepRef.current?.focus();
+  }, [state]);
 
   async function remove() {
-    setDeleting(true);
+    setState("deleting");
+    const { createClient } = await import("@/lib/supabase/client");
     const { error } = await createClient().from("quizzes").delete().eq("id", quizId);
-    if (error) {
-      setDeleting(false);
-      setConfirming(false);
-      return;
-    }
-    router.refresh();
+    if (error) setState("failed");
+    else router.refresh();
   }
 
-  if (!confirming) {
+  if (state === "idle" || state === "failed") {
     return (
-      <button onClick={() => setConfirming(true)} className="text-xs text-muted hover:text-danger">
-        Delete
-      </button>
+      <>
+        <button type="button" aria-label={`Delete ${title}`} onClick={() => setState("confirming")} className={`${LINK} text-muted hover:text-foreground`}>
+          Delete
+        </button>
+        {state === "failed" && (
+          <span role="alert" className="basis-full">
+            It wasn’t deleted. Check your connection and try again.
+          </span>
+        )}
+      </>
     );
   }
 
   return (
-    <span className="flex items-center gap-2 text-xs">
-      <button onClick={remove} disabled={deleting} className="font-semibold text-danger">
-        {deleting ? "Deleting…" : "Yes, delete"}
+    <span className="flex flex-wrap items-center gap-x-4">
+      <span>Delete this quiz and its results for good?</span>
+      <button type="button" onClick={remove} disabled={state === "deleting"} className={`${LINK} font-semibold`}>
+        {state === "deleting" ? "Deleting…" : "Delete it"}
       </button>
-      <button onClick={() => setConfirming(false)} disabled={deleting} className="text-muted">
-        Cancel
+      <button ref={keepRef} type="button" onClick={() => setState("idle")} disabled={state === "deleting"} className={`${LINK} font-semibold text-brand-ink`}>
+        Keep it
       </button>
     </span>
   );

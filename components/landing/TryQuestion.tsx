@@ -10,7 +10,7 @@ const ANSWER = "Hippocampus";
 const OPTIONS: Record<string, string | null> = {
   Amygdala: "The amygdala gives a memory its emotional weight, such as fear. It doesn’t do the work of storing new experiences.",
   Hippocampus: null,
-  Cerebellum: "The cerebellum handles balance and practised movements, such as riding a bike, not memories of what happened to you.",
+  Cerebellum: "The cerebellum handles balance and practiced movements, such as riding a bike, not memories of what happened to you.",
   "Brain stem": "The brain stem keeps you breathing and awake. It isn’t where new memories are formed.",
 };
 

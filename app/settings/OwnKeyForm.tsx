@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { buttonClass } from "@/components/button";
 import { getOwnKey, setOwnKey } from "@/lib/own-key";
 
 // Re-render when the saved key changes (in this tab or another).
@@ -27,21 +28,21 @@ export default function OwnKeyForm() {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     const key = input.trim();
-    if (!key) return;
+    if (!key) return setStatus({ kind: "error", text: "Paste a key first." });
     setChecking(true);
     setStatus(null);
     try {
       const res = await fetch("/api/check-key", { method: "POST", headers: { "x-gemini-key": key } });
       const data = await res.json();
       if (!data.ok) {
-        setStatus({ kind: "error", text: data.error ?? "This key doesn't work." });
+        setStatus({ kind: "error", text: data.error ?? "This key doesn’t work. Copy it again from Google AI Studio." });
         return;
       }
       saveKey(key);
       setInput("");
-      setStatus({ kind: "ok", text: "Key saved! You now have no daily limit." });
+      setStatus({ kind: "ok", text: "Key saved. You can make as many quizzes as Google allows." });
     } catch {
-      setStatus({ kind: "error", text: "Couldn't check the key. Try again." });
+      setStatus({ kind: "error", text: "The key couldn’t be checked. Look at your connection and try again." });
     } finally {
       setChecking(false);
     }
@@ -49,53 +50,58 @@ export default function OwnKeyForm() {
 
   if (savedKey) {
     return (
-      <div className="space-y-3">
-        <div className="flex items-center gap-3 rounded-xl border border-success bg-success-soft px-4 py-3">
-          <span className="text-success">✓</span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">Your own key is active</p>
-            <p className="truncate font-mono text-xs text-muted">
-              {savedKey.slice(0, 6)}••••••••{savedKey.slice(-4)}
-            </p>
-          </div>
+      <div className="mt-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg bg-raised px-4 py-3">
+          <p className="min-w-0">
+            <span className="font-semibold">Your key is in use</span>
+            <span className="block truncate text-muted tabular-nums">
+              Starts with {savedKey.slice(0, 6)}, ends with {savedKey.slice(-4)}
+            </span>
+          </p>
           <button
+            type="button"
             onClick={() => {
               saveKey(null);
-              setStatus(null);
+              setStatus({ kind: "ok", text: "Key removed from this browser." });
             }}
-            className="text-sm text-danger hover:underline"
+            className={buttonClass("secondary", "md")}
           >
-            Remove
+            Remove key
           </button>
         </div>
-        {status?.kind === "ok" && <p className="text-sm text-success">{status.text}</p>}
+        {status && (
+          <p role="status" className="mt-3">
+            {status.text}
+          </p>
+        )}
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSave} className="space-y-3">
-      <div className="flex gap-2">
+    <form onSubmit={handleSave} className="mt-4">
+      <label htmlFor="gemini-key" className="font-semibold">
+        Gemini API key
+      </label>
+      <div className="mt-2 flex gap-2">
         <input
+          id="gemini-key"
+          name="gemini-key"
           type="password"
           autoComplete="off"
           spellCheck={false}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Paste your Gemini API key"
-          className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2.5 font-mono text-sm outline-none focus:border-brand"
+          aria-describedby="gemini-key-status"
+          className="min-h-12 min-w-0 flex-1 rounded-lg border border-control bg-surface px-3 transition-colors hover:border-foreground"
         />
-        <button
-          type="submit"
-          disabled={checking || !input.trim()}
-          className="rounded-xl bg-brand px-4 font-semibold text-on-brand hover:opacity-90 disabled:opacity-50"
-        >
-          {checking ? "Checking…" : "Save"}
+        <button type="submit" disabled={checking} className={buttonClass()}>
+          {checking ? "Checking…" : "Save key"}
         </button>
       </div>
-      {status && (
-        <p className={`text-sm ${status.kind === "ok" ? "text-success" : "text-danger"}`}>{status.text}</p>
-      )}
+      <p id="gemini-key-status" role="status" className="mt-3 empty:hidden">
+        {status?.text}
+      </p>
     </form>
   );
 }

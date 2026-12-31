@@ -20,7 +20,7 @@ export async function usedToday(userId: string): Promise<number> {
     .eq("user_id", userId)
     .eq("day", todayUtc())
     .maybeSingle();
-  if (error) throw error;
+  if (error) throw new Error(`Daily usage: ${error.message}`);
   return data?.count ?? 0;
 }
 
@@ -31,5 +31,5 @@ export async function remainingToday(userId: string): Promise<number> {
 export async function recordUsage(userId: string): Promise<void> {
   const admin = createAdminClient();
   const { error } = await admin.rpc("increment_usage", { p_user: userId });
-  if (error) throw error;
+  if (error) throw new Error(`Daily usage: ${error.message}`);
 }

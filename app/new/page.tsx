@@ -10,14 +10,9 @@ export default async function NewQuizPage() {
   if (!user) redirect("/login?next=/new");
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <h1 className="text-2xl font-bold">Create a quiz</h1>
-      <p className="mt-1 text-sm text-muted">
-        Add what&apos;s on your test. Recallzy reads it and writes questions with explanations.
-      </p>
-      <div className="mt-8">
-        <NewQuizForm userId={user.id} remaining={await remainingToday(user.id)} limit={dailyLimit()} />
-      </div>
+    <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
+      <h1 className="text-3xl font-semibold tracking-[-0.01em] sm:text-4xl">New quiz</h1>
+      <NewQuizForm userId={user.id} remaining={await remainingToday(user.id)} limit={dailyLimit()} />
     </div>
   );
 }
