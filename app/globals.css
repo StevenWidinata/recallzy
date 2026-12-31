@@ -165,3 +165,28 @@
     animation: lay-film 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.35s backwards;
   }
 }
+
+/* The film sliding off an answer. Gone from the start when motion is reduced. */
+.film-off {
+  transform: translateY(101%);
+  pointer-events: none;
+}
+@keyframes film-off {
+  from {
+    transform: translateY(0);
+  }
+}
+@keyframes next-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .film-off {
+    animation: film-off 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .next-in {
+    animation: next-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}

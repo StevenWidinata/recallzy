@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AnswerTrack, { tally } from "@/components/AnswerTrack";
 import { buttonClass } from "@/components/button";
 import CoverSheet from "@/components/landing/CoverSheet";
 import CoveredAnswer from "@/components/landing/CoveredAnswer";
@@ -131,10 +132,8 @@ export default function Home() {
                       {t.right} of {t.total}
                     </span>
                   </div>
-                  <div aria-hidden="true" className="mt-2 flex gap-1">
-                    {Array.from({ length: t.total }, (_, i) => (
-                      <span key={i} className={`h-3 flex-1 rounded-sm ${i < t.right ? "bg-success" : "bg-danger"}`} />
-                    ))}
+                  <div className="mt-2">
+                    <AnswerTrack marks={tally(t.right, t.total)} />
                   </div>
                 </li>
               ))}

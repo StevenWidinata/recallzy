@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { buttonClass } from "@/components/button";
+import Notice from "@/components/Notice";
 import { getQuizWithQuestions, getWrongQuestionIds } from "@/lib/quizzes";
 import QuizPlayer from "./QuizPlayer";
 
@@ -21,18 +23,29 @@ export default async function QuizPage({ params, searchParams }: Props) {
   let questions = data.questions.filter((q) => q.type !== "flashcard");
   if (questions.length === 0 && data.questions.length > 0) redirect(`/flashcards/${id}`);
 
+  if (questions.length === 0) {
+    return (
+      <Notice title="This quiz has no questions" text="Something went wrong when it was made. Make a new one from the same notes.">
+        <Link href="/new" className={buttonClass()}>
+          New quiz
+        </Link>
+      </Notice>
+    );
+  }
+
   if (retry) {
     const wrong = new Set(await getWrongQuestionIds(retry));
     questions = questions.filter((q) => wrong.has(q.id));
     if (questions.length === 0) {
       return (
-        <div className="mx-auto max-w-md px-4 py-20 text-center">
-          <p className="text-4xl">🏆</p>
-          <h1 className="mt-4 text-xl font-bold">No mistakes to retry!</h1>
-          <Link href={`/quiz/${id}`} className="mt-6 inline-block rounded-xl bg-brand px-5 py-2.5 font-semibold text-on-brand">
-            Take the full quiz again
+        <Notice title="Nothing left to retry" text="You got every question right in that round.">
+          <Link href={`/quiz/${id}`} className={buttonClass()}>
+            Take the whole quiz again
           </Link>
-        </div>
+          <Link href="/dashboard" className={buttonClass("secondary")}>
+            My quizzes
+          </Link>
+        </Notice>
       );
     }
   }

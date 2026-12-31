@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { buttonClass } from "@/components/button";
+import Notice from "@/components/Notice";
 import { getQuizWithQuestions } from "@/lib/quizzes";
 import FlashcardDeck from "./FlashcardDeck";
 
@@ -15,13 +17,11 @@ export default async function FlashcardsPage({ params }: { params: Promise<{ id:
 
   if (cards.length === 0) {
     return (
-      <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <h1 className="text-xl font-bold">This quiz has no flashcards</h1>
-        <p className="mt-2 text-muted">Pick “Flashcards” when you create a quiz to get them.</p>
-        <Link href={`/quiz/${id}`} className="mt-6 inline-block rounded-xl bg-brand px-5 py-2.5 font-semibold text-on-brand">
+      <Notice title="No flashcards in this quiz" text="Pick “Flashcards” as a question type when you make a quiz, and they show up here.">
+        <Link href={`/quiz/${id}`} className={buttonClass()}>
           Take the quiz instead
         </Link>
-      </div>
+      </Notice>
     );
   }
 

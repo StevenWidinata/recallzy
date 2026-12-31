@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import ProgressBar from "@/components/ProgressBar";
+import AnswerTrack, { type Mark } from "@/components/AnswerTrack";
+import { buttonClass } from "@/components/button";
+import ExplanationPanel, { CoveredPanel } from "@/components/ExplanationPanel";
 import OptionButton from "@/components/OptionButton";
-import ExplanationPanel from "@/components/ExplanationPanel";
 import { isShortAnswerCorrect } from "@/lib/grading";
 import { QUESTION_TYPE_LABELS, type Question } from "@/lib/schemas";
 
@@ -28,6 +29,8 @@ export default function QuizPlayer({ quizId, title, questions, mode }: Props) {
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const question = questions[index];
   const current = answers.find((a) => a.questionId === question.id);
@@ -35,11 +38,31 @@ export default function QuizPlayer({ quizId, title, questions, mode }: Props) {
   const isLast = index === questions.length - 1;
   const score = answers.filter((a) => a.isCorrect).length;
 
-  // Focus the right control: the text box for short answers, "Next" after answering.
+  // After answering: focus "Next" and bring the explanation into view on small screens.
+  // On a new question: focus the text box, or the question itself so it gets read out.
+  const firstRender = useRef(true);
   useEffect(() => {
-    if (answered) nextRef.current?.focus();
-    else if (question.type === "short") inputRef.current?.focus();
+    if (answered) {
+      nextRef.current?.focus({ preventScroll: true });
+      panelRef.current?.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const isFirst = firstRender.current;
+    firstRender.current = false;
+    const hasKeyboard = window.matchMedia("(pointer: fine)").matches;
+    if (question.type === "short" && hasKeyboard) inputRef.current?.focus({ preventScroll: true });
+    else if (!isFirst) headingRef.current?.focus({ preventScroll: true });
+    if (!isFirst) window.scrollTo({ top: 0 });
   }, [answered, question]);
+
+  // Answers are only saved at the end, so warn before the tab closes halfway.
+  const unsaved = answers.length > 0 && !saving;
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
 
   function answer(userAnswer: string, isCorrect: boolean) {
     if (answered) return;
@@ -65,10 +88,11 @@ export default function QuizPlayer({ quizId, title, questions, mode }: Props) {
         body: JSON.stringify({ quizId, mode, startedAt, answers }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? "Couldn't save your results.");
+      if (!res.ok) throw new Error(data.error);
       router.push(`/quiz/${quizId}/results?attempt=${data.attemptId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't save your results.");
+      console.error(err);
+      setError("Your results didn’t save. Your answers are still here, so check your connection and save again.");
       setSaving(false);
     }
   }
@@ -76,7 +100,7 @@ export default function QuizPlayer({ quizId, title, questions, mode }: Props) {
   // Keyboard shortcuts: 1–4 / A–D pick an option.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (answered || question.type === "short" || e.target instanceof HTMLInputElement) return;
+      if (answered || question.type === "short" || e.ctrlKey || e.metaKey || e.altKey) return;
       const key = e.key.toUpperCase();
       const i = /^[1-9]$/.test(key) ? Number(key) - 1 : LETTERS.indexOf(key);
       const option = question.options[i];
@@ -98,99 +122,130 @@ export default function QuizPlayer({ quizId, title, questions, mode }: Props) {
     return "dimmed" as const;
   }
 
+  const marks: Mark[] = questions.map((q, i) => {
+    const given = answers.find((a) => a.questionId === q.id);
+    if (given) return given.isCorrect ? "right" : "wrong";
+    return i === index ? "current" : "todo";
+  });
+
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      <div className="mb-6">
-        <div className="mb-2 flex items-center justify-between gap-4 text-sm">
-          <span className="truncate font-medium">
-            {mode === "retry_mistakes" && <span className="text-brand-ink">Retry · </span>}
-            {title}
-          </span>
-          <span className="shrink-0 text-muted">
-            {index + 1} / {questions.length} · {score} ✓
-          </span>
+    <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8 sm:py-10">
+      <div>
+        <div className="mb-3 flex items-baseline justify-between gap-4">
+          <p className="min-w-0 truncate text-muted">{mode === "retry_mistakes" ? `Retry: ${title}` : title}</p>
+          <p className="shrink-0 tabular-nums">
+            {index + 1} of {questions.length}
+            <span className="sr-only">
+              , {score} right so far
+            </span>
+          </p>
         </div>
-        <ProgressBar value={index + (answered ? 1 : 0)} max={questions.length} />
+        <AnswerTrack marks={marks} />
       </div>
 
-      <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
-        <div className="mb-3 flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-brand-soft px-2.5 py-1 font-medium text-brand-ink">
+      <div className="mt-8 grid items-start gap-6 sm:mt-12 lg:grid-cols-2 lg:gap-12">
+        <div key={question.id} className="next-in min-w-0">
+          <p className="text-sm break-words text-muted">
             {QUESTION_TYPE_LABELS[question.type]}
-          </span>
-          {question.topic && <span className="rounded-full bg-background px-2.5 py-1 text-muted">{question.topic}</span>}
-        </div>
-        <h1 className="text-lg font-semibold leading-relaxed sm:text-xl">{question.prompt}</h1>
+            {question.topic && ` on ${question.topic}`}
+          </p>
+          <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-xl leading-8 font-semibold text-pretty break-words outline-none sm:text-2xl">
+            {question.prompt}
+          </h1>
 
-        <div className="mt-5 space-y-2.5">
-          {question.type === "short" ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (typed.trim()) answer(typed.trim(), isShortAnswerCorrect(typed, question.accepted_answers));
-              }}
-              className="flex gap-2"
-            >
-              <input
-                ref={inputRef}
-                value={answered ? (current?.userAnswer ?? "") : typed}
-                onChange={(e) => setTyped(e.target.value)}
-                disabled={answered}
-                placeholder="Type your answer…"
-                className="min-w-0 flex-1 rounded-xl border-2 border-border bg-background px-4 py-3 outline-none focus:border-brand"
+          <div className="mt-6">
+            {question.type === "short" ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (typed.trim()) answer(typed.trim(), isShortAnswerCorrect(typed, question.accepted_answers));
+                }}
+              >
+                <label htmlFor="short-answer" className="font-semibold">
+                  Your answer
+                </label>
+                <div className="mt-2 flex gap-2">
+                  <input
+                    id="short-answer"
+                    ref={inputRef}
+                    value={answered ? (current?.userAnswer ?? "") : typed}
+                    onChange={(e) => setTyped(e.target.value)}
+                    readOnly={answered}
+                    maxLength={2000}
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    className={`min-h-12 min-w-0 flex-1 rounded-lg border px-3 ${
+                      !answered
+                        ? "border-control bg-surface hover:border-foreground"
+                        : current?.isCorrect
+                          ? "border-success bg-success-soft"
+                          : "border-danger bg-danger-soft"
+                    }`}
+                  />
+                  {!answered && (
+                    <button type="submit" disabled={!typed.trim()} className={buttonClass()}>
+                      Check
+                    </button>
+                  )}
+                </div>
+                {!answered && <p className="mt-3 text-sm text-muted">Small typos and capitals don’t matter</p>}
+              </form>
+            ) : (
+              <div className="space-y-2">
+                {question.options.map((option, i) => (
+                  <OptionButton
+                    key={option}
+                    label={LETTERS[i]}
+                    text={option}
+                    state={optionState(option)}
+                    disabled={answered}
+                    onClick={() => answer(option, option === question.correct_answer)}
+                  />
+                ))}
+                {!answered && (
+                  <p className="hidden pt-2 text-sm text-muted pointer-fine:block">
+                    Or press {question.options.length > 2 ? `A to ${LETTERS[question.options.length - 1]}` : "A or B"} on your keyboard
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div ref={panelRef} className="min-w-0 scroll-mt-20 scroll-mb-24">
+          {answered && current ? (
+            <>
+              <ExplanationPanel
+                key={question.id}
+                correct={current.isCorrect}
+                correctAnswer={question.correct_answer}
+                explanation={question.explanation}
+                userAnswer={current.userAnswer}
+                whyWrong={question.option_explanations?.[current.userAnswer] ?? null}
+                sourceHint={question.source_hint}
               />
-              {!answered && (
-                <button
-                  type="submit"
-                  disabled={!typed.trim()}
-                  className="rounded-xl bg-brand px-5 font-semibold text-on-brand disabled:opacity-50"
-                >
-                  Check
+              {question.type === "short" && !current.isCorrect && (
+                <button type="button" onClick={markCorrect} className={`${buttonClass("quiet", "md")} mt-2 text-left!`}>
+                  I meant the same thing, count it as right
                 </button>
               )}
-            </form>
+              {error && (
+                <p role="alert" className="mt-4 rounded-lg bg-raised px-4 py-3">
+                  {error}
+                </p>
+              )}
+              <div className="sticky bottom-0 z-10 -mx-5 mt-2 bg-background px-5 py-4 sm:mx-0 sm:px-0 lg:static">
+                <button ref={nextRef} type="button" onClick={next} disabled={saving} className={`${buttonClass()} w-full sm:w-auto`}>
+                  {saving ? "Saving your results…" : error ? "Save again" : isLast ? "See my results" : "Next question"}
+                </button>
+              </div>
+            </>
           ) : (
-            question.options.map((option, i) => (
-              <OptionButton
-                key={option}
-                label={LETTERS[i]}
-                text={option}
-                state={optionState(option)}
-                disabled={answered}
-                onClick={() => answer(option, option === question.correct_answer)}
-              />
-            ))
+            <CoveredPanel>Answer first. Then the film comes off and shows you why.</CoveredPanel>
           )}
         </div>
       </div>
-
-      {answered && current && (
-        <div className="mt-4 space-y-3">
-          <ExplanationPanel
-            correct={current.isCorrect}
-            correctAnswer={question.correct_answer}
-            explanation={question.explanation}
-            userAnswer={current.userAnswer}
-            whyWrong={question.option_explanations?.[current.userAnswer] ?? null}
-            sourceHint={question.source_hint}
-          />
-          {question.type === "short" && !current.isCorrect && (
-            <button type="button" onClick={markCorrect} className="text-sm text-muted underline hover:text-foreground">
-              My answer means the same thing — count it as correct
-            </button>
-          )}
-          {error && <p className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
-          <button
-            ref={nextRef}
-            type="button"
-            onClick={next}
-            disabled={saving}
-            className="w-full rounded-xl bg-brand py-3.5 font-semibold text-on-brand hover:opacity-90 disabled:opacity-60"
-          >
-            {saving ? "Saving…" : isLast ? "See results" : "Next question →"}
-          </button>
-        </div>
-      )}
     </div>
   );
 }

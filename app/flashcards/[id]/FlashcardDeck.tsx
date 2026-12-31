@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import AnswerTrack, { type Mark } from "@/components/AnswerTrack";
+import { buttonClass } from "@/components/button";
 import FlashCard from "@/components/FlashCard";
-import ProgressBar from "@/components/ProgressBar";
+import Notice from "@/components/Notice";
+import { ResultIcon } from "@/components/OptionButton";
 import type { Question } from "@/lib/schemas";
 
 type Props = { quizId: string; title: string; cards: Question[]; hasQuiz: boolean };
@@ -21,8 +24,10 @@ export default function FlashcardDeck({ quizId, title, cards, hasQuiz }: Props) 
   // Cards marked "Still learning" go back to the end of the queue until you know them.
   const [queue, setQueue] = useState<Question[]>(cards);
   const [known, setKnown] = useState<Set<string>>(new Set());
-  const [flipped, setFlipped] = useState(false);
+  const [lifted, setLifted] = useState(false);
   const [reviews, setReviews] = useState(0);
+
+  const cardRef = useRef<HTMLButtonElement>(null);
 
   const card = queue[0];
   const done = !card;
@@ -30,7 +35,7 @@ export default function FlashcardDeck({ quizId, title, cards, hasQuiz }: Props) 
   function grade(knewIt: boolean) {
     if (!card) return;
     setReviews((n) => n + 1);
-    setFlipped(false);
+    setLifted(false);
     if (knewIt) {
       setKnown((prev) => new Set(prev).add(card.id));
       setQueue((q) => q.slice(1));
@@ -39,22 +44,29 @@ export default function FlashcardDeck({ quizId, title, cards, hasQuiz }: Props) 
     }
   }
 
+  // Grading removes the button that had focus, so hand focus to the new card.
+  useEffect(() => {
+    if (reviews > 0) cardRef.current?.focus({ preventScroll: true });
+  }, [reviews]);
+
   function restart(shuffled: boolean) {
     setQueue(shuffled ? shuffle(cards) : cards);
     setKnown(new Set());
-    setFlipped(false);
+    setLifted(false);
     setReviews(0);
   }
 
-  // Keyboard: Space flips, → / K = knew it, ← / L = still learning.
+  // Keyboard: Space lifts the film, → / K = knew it, ← / L = still learning.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (done) return;
+      if (done || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === " ") {
+        // A focused button or link handles Space itself.
+        if ((e.target as HTMLElement).closest("button, a")) return;
         e.preventDefault();
-        setFlipped((f) => !f);
-      } else if (flipped && (e.key === "ArrowRight" || e.key.toLowerCase() === "k")) grade(true);
-      else if (flipped && (e.key === "ArrowLeft" || e.key.toLowerCase() === "l")) grade(false);
+        setLifted((l) => !l);
+      } else if (lifted && (e.key === "ArrowRight" || e.key.toLowerCase() === "k")) grade(true);
+      else if (lifted && (e.key === "ArrowLeft" || e.key.toLowerCase() === "l")) grade(false);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -62,73 +74,87 @@ export default function FlashcardDeck({ quizId, title, cards, hasQuiz }: Props) 
 
   if (done) {
     return (
-      <div className="mx-auto max-w-md px-4 py-16 text-center">
-        <p className="text-5xl">🧠</p>
-        <h1 className="mt-4 text-2xl font-bold">You know all {cards.length} cards!</h1>
-        <p className="mt-2 text-muted">
-          It took {reviews} review{reviews === 1 ? "" : "s"}. Come back tomorrow to keep them fresh.
-        </p>
-        <div className="mt-8 flex flex-col gap-2">
-          <button onClick={() => restart(true)} className="rounded-xl bg-brand py-3 font-semibold text-on-brand hover:opacity-90">
-            Study again (shuffled)
-          </button>
-          {hasQuiz && (
-            <Link href={`/quiz/${quizId}`} className="rounded-xl border border-border bg-surface py-3 font-semibold hover:border-brand">
-              Take the quiz
-            </Link>
-          )}
-          <Link href="/dashboard" className="py-2 text-sm text-muted underline">
-            Back to dashboard
+      <Notice
+        title={cards.length === 1 ? "You know this card" : `You know all ${cards.length} cards`}
+        text={
+          reviews === cards.length
+            ? "Every one on the first look. Try again tomorrow and see what’s still there."
+            : `It took ${reviews} looks. Try again tomorrow and see what’s still there.`
+        }
+      >
+        <button type="button" onClick={() => restart(true)} className={buttonClass()}>
+          Go again, shuffled
+        </button>
+        {hasQuiz && (
+          <Link href={`/quiz/${quizId}`} className={buttonClass("secondary")}>
+            Take the quiz
           </Link>
-        </div>
-      </div>
+        )}
+        <Link href="/dashboard" className={buttonClass("secondary")}>
+          My quizzes
+        </Link>
+      </Notice>
     );
   }
 
+  const marks: Mark[] = cards.map((_, i) => (i < known.size ? "right" : "todo"));
+
   return (
-    <div className="mx-auto max-w-xl px-4 py-8">
-      <div className="mb-6">
-        <div className="mb-2 flex items-center justify-between gap-4 text-sm">
-          <span className="truncate font-medium">{title}</span>
-          <span className="shrink-0 text-muted">
-            {known.size} / {cards.length} known
-          </span>
+    <div className="mx-auto max-w-2xl px-5 py-6 sm:px-8 sm:py-10">
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <h1 className="min-w-0 truncate text-muted">
+          <span className="sr-only">Flashcards: </span>
+          {title}
+        </h1>
+        <p className="shrink-0 tabular-nums">
+          {known.size} of {cards.length} known
+        </p>
+      </div>
+      <AnswerTrack marks={marks} />
+
+      <div className="mt-8">
+        <FlashCard
+          key={`${card.id}-${reviews}`}
+          ref={cardRef}
+          front={card.prompt}
+          back={card.correct_answer}
+          explanation={card.explanation}
+          lifted={lifted}
+          behind={Math.min(queue.length - 1, 2)}
+          onToggle={() => setLifted((l) => !l)}
+        />
+      </div>
+
+      <div className="sticky bottom-0 -mx-5 mt-4 bg-background px-5 py-4 sm:mx-0 sm:px-0">
+        <div className="grid min-h-12 grid-cols-2 gap-3">
+          {lifted ? (
+            <>
+              <button type="button" onClick={() => grade(false)} className={`${buttonClass("secondary")} gap-2 px-3!`}>
+                <span className="text-danger">
+                  <ResultIcon correct={false} />
+                </span>
+                Still learning
+              </button>
+              <button type="button" onClick={() => grade(true)} className={`${buttonClass("secondary")} gap-2 px-3!`}>
+                <span className="text-success">
+                  <ResultIcon correct />
+                </span>
+                Knew it
+              </button>
+            </>
+          ) : (
+            <p className="col-span-2 self-center text-center text-muted">Say the answer to yourself, then lift the film.</p>
+          )}
         </div>
-        <ProgressBar value={known.size} max={cards.length} />
       </div>
 
-      <FlashCard
-        key={`${card.id}-${reviews}`}
-        front={card.prompt}
-        back={card.correct_answer}
-        explanation={card.explanation}
-        flipped={flipped}
-        onFlip={() => setFlipped((f) => !f)}
-      />
-
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        <button
-          onClick={() => grade(false)}
-          disabled={!flipped}
-          className="rounded-xl border-2 border-danger bg-danger-soft py-3 font-semibold text-danger disabled:opacity-40"
-        >
-          Still learning
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4">
+        <button type="button" onClick={() => restart(true)} className={`${buttonClass("quiet", "md")} px-0!`}>
+          Shuffle and start over
         </button>
-        <button
-          onClick={() => grade(true)}
-          disabled={!flipped}
-          className="rounded-xl border-2 border-success bg-success-soft py-3 font-semibold text-success disabled:opacity-40"
-        >
-          Knew it ✓
-        </button>
-      </div>
-      <p className="mt-3 text-center text-xs text-muted">
-        {flipped ? "Be honest — cards you're still learning come back later." : "Think of the answer, then tap the card."}
-      </p>
-      <div className="mt-6 text-center">
-        <button onClick={() => restart(true)} className="text-sm text-muted underline hover:text-foreground">
-          Shuffle &amp; restart
-        </button>
+        <p className="hidden text-sm text-muted pointer-fine:block">
+          {lifted ? "← still learning, → knew it" : "Space lifts the film"}
+        </p>
       </div>
     </div>
   );

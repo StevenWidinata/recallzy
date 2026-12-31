@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import ExplanationPanel from "@/components/ExplanationPanel";
+import ExplanationPanel, { CoveredPanel } from "@/components/ExplanationPanel";
 import OptionButton from "@/components/OptionButton";
 import { buttonClass } from "@/components/button";
 import { NOTES_TITLE } from "./notes";
@@ -44,7 +44,7 @@ export default function TryQuestion() {
         </div>
       </div>
 
-      <div className="lg:min-h-80">
+      <div className="lg:min-h-96">
         {picked ? (
           <>
             <ExplanationPanel
@@ -60,11 +60,7 @@ export default function TryQuestion() {
             </button>
           </>
         ) : (
-          <div className="flex h-full items-center rounded-lg bg-raised p-6 text-muted lg:p-10">
-            <p className="max-w-sm">
-              Pick an answer and the reason shows up here. Pick a wrong one on purpose, because that explanation is the useful one.
-            </p>
-          </div>
+          <CoveredPanel>Pick an answer to lift the film. Try a wrong one, that explanation is the useful one.</CoveredPanel>
         )}
       </div>
     </div>
